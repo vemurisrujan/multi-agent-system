@@ -1,4 +1,4 @@
-const OLLAMA_URL = "http://localhost:11434";
+const OLLAMA_URL = "http://localhost:11435";
 
 export async function callOllama(
   systemPrompt: string,
@@ -11,7 +11,7 @@ export async function callOllama(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: options?.model ?? "qwen2.5:7b",
+      model: options?.model ?? process.env.OLLAMA_MODEL ?? "qwen2.5:3b",
       stream: false,
       ...(options?.maxOutputTokens !== undefined && {
         options: { num_predict: options.maxOutputTokens },
@@ -30,7 +30,10 @@ export async function callOllama(
   });
 
   if (!response.ok) {
-    throw new Error("Ollama request failed");
+    const details = await response.text();
+    throw new Error(
+      `Ollama request failed (${response.status}): ${details || response.statusText}`
+    );
   }
 
   const data = await response.json();

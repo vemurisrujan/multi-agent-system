@@ -22,16 +22,20 @@ STRICT RULES:
 7. If information is absent, mark it MISSING.
 8. If outputs contradict each other, mark CONFLICT.
 9. Review only the supplied evidence.
-10. Extract requirements ONLY from the original user requirement.
-11. Never invent roles, features, or requirements.
-12. Evidence must quote or accurately identify the actual agent output.
-13. A requirement being requested does NOT mean it is covered.
-14. Mark COMPLETE only when the supplied agent outputs
-    provide sufficient evidence of a complete plan.
-15. Mark PARTIAL when only some details are addressed.
-16. Mark MISSING when no supporting evidence exists.
-17. Never use phrases like "Provided in Functional Requirements"
-    unless that exact evidence exists in the supplied outputs.
+10. Extract requirements exclusively from the Original User Requirement.
+11. Create one coverage entry for each explicitly requested feature.
+12. Do not invent non-functional requirements.
+13. Do not infer additional roles, features, technologies, or integrations.
+14. Do not convert architectural suggestions into user requirements.
+15. Evaluate agent outputs, NOT the original requirement itself.
+16. Evidence must come from actual agent outputs.
+17. Quote specific evidence from the relevant agent output.
+18. If no evidence exists, mark the requirement MISSING.
+19. COMPLETE means the implementation plan adequately addresses the requirement.
+20. PARTIAL means the implementation plan addresses only part of it.
+21. MISSING means the implementation plan does not address it.
+22. Never mark a requirement COMPLETE merely because it appears in the original requirement.
+23. If the original requirement contains only five requested features, the coverage section must contain exactly those five features.
 
 OUTPUT EXACTLY THESE SECTIONS:
 
@@ -106,6 +110,6 @@ Start your response with:
 
     return await callOllama(systemPrompt, userPrompt, {
         model: "qwen2.5:3b",
-        maxOutputTokens: 1024
+        maxOutputTokens: 3000
     });
 }

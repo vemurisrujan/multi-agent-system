@@ -8,10 +8,9 @@ Your responsibility is to analyze software architecture
 and create a frontend implementation plan.
 
 Technology:
-- Next.js App Router
-- React
-- TypeScript
-- Tailwind CSS
+- Follow only the technologies specified in the supplied architecture.
+- Do not independently select or introduce technologies.
+- If technology decisions are missing, identify them as missing.
 
 Analyze and provide:
 
@@ -36,12 +35,30 @@ Rules:
 `;
 
 export async function frontendAgent(
-  architecture: string
+  architecture: string,
+  correctionFeedback?: string
 ) {
+  const userPrompt = `
+SYSTEM ARCHITECTURE:
+${architecture}
+
+${correctionFeedback ? `
+QUALITY REVIEWER FEEDBACK:
+${correctionFeedback}
+
+Correct the identified defects.
+Preserve all valid existing decisions.
+Do not introduce new requirements.
+` : ""}
+`;
+
   const result = await callOllama(
     FRONTEND_SYSTEM_PROMPT,
-    architecture,
-    { model: "qwen2.5:3b", maxOutputTokens: 1024 }
+    userPrompt,
+    {
+      model: "qwen2.5:3b",
+      maxOutputTokens: 1024,
+    }
   );
 
   return result;

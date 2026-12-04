@@ -19,6 +19,13 @@ type SupervisorResult = {
     passed: boolean;
   };
   finalReport: Record<string, string>;
+  correctionAttempts?: number;
+  correctionHistory?: {
+    attempt: number;
+    verdict: string;
+    feedback: string;
+    correctedAgents: string[];
+  }[];
 };
 
 export default function Home() {
@@ -156,6 +163,41 @@ export default function Home() {
           <p>
             Passed: {result.qualityGate?.passed ? "Yes" : "No"}
           </p>
+
+          <h3>Correction History</h3>
+          <p>
+            Total correction attempts: {result.correctionAttempts ?? 0}
+          </p>
+          {result.correctionHistory?.length ? (
+            result.correctionHistory.map((item) => (
+              <div
+                key={item.attempt}
+                style={{
+                  border: "1px solid #ccc",
+                  borderRadius: "8px",
+                  padding: "15px",
+                  marginBottom: "12px",
+                }}
+              >
+                <h4>Correction Attempt {item.attempt}</h4>
+
+                <p>Previous verdict: {item.verdict}</p>
+
+                <p>
+                  Corrected agents: {item.correctedAgents.join(", ")}
+                </p>
+
+                <details>
+                  <summary>View correction feedback</summary>
+                  <pre style={{ whiteSpace: "pre-wrap" }}>
+                    {item.feedback}
+                  </pre>
+                </details>
+              </div>
+            ))
+          ) : (
+            <p>No corrections were required.</p>
+          )}
         </section>
       )}
     </main>

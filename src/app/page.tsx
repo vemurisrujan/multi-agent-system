@@ -1,69 +1,163 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+"use client";
+import { FormEvent, useState } from "react";
+
+type AgentResult = {
+  status: string;
+  durationMs?: number;
+  attempts?: number;
+  error?: string;
+  output: string | null;
+};
+
+type SupervisorResult = {
+  success: boolean;
+  originalRequirement: string;
+  executionPlan: string[];
+  agents: Record<string, AgentResult>;
+  qualityGate?: {
+    verdict: string;
+    passed: boolean;
+  };
+  finalReport: Record<string, string>;
+};
 
 export default function Home() {
+  const [requirement, setRequirement] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<SupervisorResult | null>(null);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    setLoading(true);
+    setError("");
+    setResult(null);
+
+    try {
+      const response = await fetch("/api/supervisor", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ requirement }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Supervisor request failed");
+      }
+
+      setResult(data);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Something went wrong"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main style={{ maxWidth: "1100px", margin: "40px auto", padding: "20px" }}>
+      <h1>AI Multi-Agent System</h1>
+      <p>Describe your application requirements. AI agents will analyze and plan your project.</p>
+
+      <form onSubmit={handleSubmit}>
+        <textarea
+          value={requirement}
+          onChange={(e) => setRequirement(e.target.value)}
+          placeholder="Describe your application requirements..."
+          rows={7}
+          required
+          style={{
+            width: "100%",
+            padding: "14px",
+            marginTop: "20px",
+            fontSize: "16px",
+          }}
         />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
+
+        <button
+          type="submit"
+          disabled={loading || !requirement.trim()}
+          style={{
+            marginTop: "12px",
+            padding: "12px 24px",
+            cursor: loading ? "not-allowed" : "pointer",
+          }}
+        >
+          {loading ? "Running AI Agents..." : "Analyze Requirements"}
+        </button>
+      </form>
+
+      {error && (
+        <p style={{ color: "red", marginTop: "20px" }}>{error}</p>
+      )}
+
+      {loading && (
+        <p>Supervisor is coordinating the AI agents. Please wait...</p>
+      )}
+
+      {result && (
+        <section style={{ marginTop: "35px" }}>
+          <h2>Execution Results</h2>
+
           <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+            Workflow status:{" "}
+            <strong>{result.success ? "SUCCESS" : "NEEDS ATTENTION"}</strong>
           </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+          <h3>Execution Plan</h3>
+          <p>{result.executionPlan.join(" → ")}</p>
+
+          <h3>Agent Status</h3>
+
+          {Object.entries(result.agents).map(([name, agent]) => (
+            <div
+              key={name}
+              style={{
+                border: "1px solid #ccc",
+                borderRadius: "8px",
+                padding: "15px",
+                marginBottom: "12px",
+              }}
+            >
+              <h4>{name}</h4>
+              <p>Status: <strong>{agent.status}</strong></p>
+
+              {agent.durationMs !== undefined && (
+                <p>Duration: {(agent.durationMs / 1000).toFixed(2)} seconds</p>
+              )}
+
+              {agent.attempts !== undefined && (
+                <p>Attempts: {agent.attempts}</p>
+              )}
+
+              {agent.error && (
+                <p style={{ color: "red" }}>Error: {agent.error}</p>
+              )}
+
+              {agent.output && (
+                <details>
+                  <summary>View Agent Output</summary>
+                  <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                    {agent.output}
+                  </pre>
+                </details>
+              )}
+            </div>
+          ))}
+
+          <h3>Quality Gate</h3>
+          <p>
+            Verdict: <strong>{result.qualityGate?.verdict || "NOT AVAILABLE"}</strong>
+          </p>
+          <p>
+            Passed: {result.qualityGate?.passed ? "Yes" : "No"}
+          </p>
+        </section>
+      )}
+    </main>
   );
 }

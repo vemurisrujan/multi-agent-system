@@ -15,7 +15,10 @@ export async function callOllama(
       model: options?.model ?? process.env.OLLAMA_MODEL ?? "qwen2.5:3b",
       stream: false,
       ...(options?.maxOutputTokens !== undefined && {
-        options: { num_predict: options.maxOutputTokens },
+        options: {
+          num_predict: options?.maxOutputTokens ?? 1024,
+          temperature: 0.2,
+        },
       }),
       messages: [
         {

@@ -6,6 +6,7 @@ export async function callOllama(
   userPrompt: string,
   options?: { model?: string; maxOutputTokens?: number }
 ) {
+  const startTime = performance.now();
   const response = await fetch(`${OLLAMA_URL}/api/chat`, {
     method: "POST",
     headers: {
@@ -41,6 +42,21 @@ export async function callOllama(
   }
 
   const data = await response.json();
+
+  const endTime = performance.now();
+  const duration = (endTime - startTime) / 1000;
+
+  const evalCount = data.eval_count ?? 0;
+  const tokensPerSecond =
+    duration > 0 ? evalCount / duration : 0;
+
+  console.log("========== OLLAMA BENCHMARK ==========");
+  console.log("Model:", data.model);
+  console.log("Duration:", duration.toFixed(2), "seconds");
+  console.log("Prompt tokens:", data.prompt_eval_count);
+  console.log("Generated tokens:", evalCount);
+  console.log("Tokens/second:", tokensPerSecond.toFixed(2));
+  console.log("======================================");
 
   return data.message.content;
 }
